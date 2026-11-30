@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PauseAI website priorities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly team game with a serious purpose; plain words, quick to finish.
+   IDEA: a scoring sheet: tokens to spend, points to award, sliders to set, then everyone's cards side by side.
+   PICTURE: the working sheet itself; the token meter of orange dots echoes the site's dot drawings.
+   COLOUR and TYPE: PauseAI night #0d1015, orange #ff9416 as the one accent, white ground; Archivo, narrow for headings.
+   LAYOUT: one calm column, rounds as tabs, controls at thumb size; results flag where people disagree. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1015);--ink:light-dark(#141414,#eef0f3);--mute:light-dark(#5b5f66,#a6acb5);--line:light-dark(#e2e0db,#2a2f37);--soft:light-dark(#f3f2ef,#161a21);--or:#ff9416;--orp:light-dark(#fff0dc,#3a2a12);--ort:light-dark(#d96f00,#ff9416);--night:#0d1015}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:88%;letter-spacing:-.015em;line-height:1.08;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(5vw,16px)}
+.top{background:var(--night);color:#eef0f3;padding:clamp(28px,5vw,56px) 0 0;border-bottom:1px solid #2a2f37}
+.top h1{font-size:clamp(34px,6vw,52px);font-weight:700;text-wrap:balance}
+.top p{color:#c9ced5;max-width:60ch;margin:12px 0 0;font-size:17px}
+.tabs{display:flex;gap:4px;margin-top:28px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:12px 12px 0 0;color:#c9ced5;text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -3px 0 var(--or)}
+.tabs .tick{width:18px;height:18px;border-radius:50%;border:2px solid #5b616b;display:inline-block}
+.tabs .tick.on{background:var(--or);border-color:var(--or)}
+section.round{display:none;padding:32px 0 64px}section.round.on{display:block}
+.lead{font-size:clamp(24px,3.6vw,32px);font-weight:600;margin-bottom:8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:62ch}
+.meter{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:8px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}.dots i{width:22px;height:22px;border-radius:50%;background:var(--soft);border:2px solid var(--line);transition:background .25s,border-color .25s}
+.dots i.on{background:var(--or);border-color:var(--or)}
+.meter b{display:block;margin-top:8px;font-size:15px}
+.cmeter{padding:10px 0 6px}.cmeter .dots i{width:18px;height:18px}.cmeter b{display:block;margin-top:6px;font-size:14.5px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.row h3{font-size:19px;font-weight:650}.row .note{color:var(--mute);font-size:14.5px;margin-top:2px}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:22px;line-height:1;cursor:pointer}
+.ctl button:hover:not(:disabled){border-color:var(--ink)}.ctl button:disabled{opacity:.35;cursor:default}
+.ctl output{width:34px;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.mult{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.mult .bar{flex:1;height:6px;border-radius:6px;background:var(--soft);overflow:hidden}.mult .bar span{display:block;height:100%;background:var(--or);transition:width .25s}
+.mult strong{color:var(--ink);white-space:nowrap}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:44px;height:44px;padding:0 10px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.chips button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#141414}
+.cat{font-size:22px;font-weight:700;margin:36px 0 2px;padding-top:14px;border-top:2px solid var(--ink);color:var(--ort)}.catwho{color:var(--mute);margin:0;font-size:14.5px;padding-bottom:4px}
+.axis{padding:18px 0;border-bottom:1px solid var(--line)}
+.poles{display:flex;justify-content:space-between;gap:16px;font-weight:650;font-size:18px}
+.poles span:last-child{text-align:right}
+.hint{display:flex;justify-content:space-between;gap:16px;color:var(--mute);font-size:14px}.hint span:last-child{text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--or);cursor:pointer;margin:4px 0}
+.val{font-size:14px;color:var(--mute);text-align:center}
+textarea{width:100%;min-height:110px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.actions-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:28px}
+.btn{min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--or);background:var(--or);color:#141414;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}.tabs a[aria-disabled=true]{opacity:.45}
+.status{font-size:14.5px;color:var(--mute)}
+.flag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--orp);font-size:12.5px;font-weight:600;color:var(--ink)}
+.sendbox{margin-top:32px;padding:22px;border:3px solid var(--or);border-radius:16px;background:var(--orp)}.sendbox h3{font-size:24px;margin:0 0 6px}.sendbox p{margin:0 0 14px}
+.sendbox label{display:block;font-weight:600;margin:0 0 6px}.sendbox input[type=text]{width:100%;max-width:360px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;margin-bottom:14px}
+.sendbox textarea{margin-top:12px;min-height:160px;font-size:14px;background:var(--bg)}.sendbox .check{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600}.sendbox .check input{width:22px;height:22px;accent-color:var(--or)}
+@media(max-width:600px){.row h3{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.done{margin-top:32px;padding:22px;border-radius:16px;background:var(--or);color:#141414}.done h3{font-size:24px;margin:0 0 6px}.done p{margin:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>PauseAI website priorities</h1>
+    <p>Three short rounds that decide who the new site is for, which actions count most, and how it should feel. Answer on your own; at the end your answers go straight to Berke. About ten minutes.</p>
+    <nav class="tabs" aria-label="Rounds">
+      <a href="#people" data-v="people"><i class="tick" id="t-people"></i>1. People</a>
+      <a href="#actions" data-v="actions"><i class="tick" id="t-actions"></i>2. Actions</a>
+      <a href="#feel" data-v="feel"><i class="tick" id="t-feel"></i>3. Feel</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="round" id="v-people" aria-labelledby="h-people">
+    <h2 class="lead" id="h-people">Spend 11 tokens on the people the site must serve best</h2>
+    <p class="sub">Give more tokens to the people who matter most. Spend all 11: every token you give one group is one you can't give another.</p>
+    <div class="meter" aria-live="polite"><div class="dots" id="dots"></div><b id="left"></b></div>
+    <div id="groups"></div>
+    <div class="actions-bar"><button class="btn" type="button" id="next-people" data-go="actions" aria-describedby="why-people">Next: actions</button><span class="status" id="why-people"></span></div>
+  </section>
+
+  <section class="round" id="v-actions" aria-labelledby="h-actions">
+    <h2 class="lead" id="h-actions">How many points is each action worth?</h2>
+    <p class="sub">Each group of people gets 11 points to spend on its actions. Spend all 11 in each group. Eleven never splits evenly, so you'll have to favour some actions over others. Give 0 to what matters least.</p>
+    <div id="acts"></div>
+    <div class="actions-bar"><button class="btn" type="button" id="next-actions" data-go="feel" aria-describedby="why-actions">Next: feel</button><span class="status" id="why-actions"></span></div>
+  </section>
+
+  <section class="round" id="v-feel" aria-labelledby="h-feel">
+    <h2 class="lead" id="h-feel">Where should the site sit?</h2>
+    <p class="sub">Move each slider to where the site should land, not where it is today. The middle means "balanced", not "don't know".</p>
+    <div id="axes"></div>
+    <h3 style="font-size:20px;margin:32px 0 8px">Anything missing?</h3>
+    <label for="note" class="sub" style="display:block;margin-bottom:8px">A group, an action, a word for the feel, or a site you'd like it to feel like.</label>
+    <textarea id="note"></textarea>
+    <div class="sendbox" id="sendbox">
+      <h3>Send your answers to Berke</h3>
+      <p>They go straight to his inbox. Changed your mind later? Send again; the latest one counts.</p>
+      <label for="sname">Your name</label><input type="text" id="sname" autocomplete="name">
+      <button class="btn" id="send" type="button">Send my answers</button> <span class="status" id="status" role="status"></span>
+      <div id="fallback" hidden>
+        <p style="margin-top:16px"><strong>Sending didn't work.</strong> Copy your answers and send them to Berke yourself, so they don't get lost.</p>
+        <button class="btn ghost" id="copy" type="button">Copy my answers</button> <span class="status" id="status2" role="status"></span>
+        <textarea id="answers" readonly aria-label="Your answers as text"></textarea>
+      </div>
+    </div>
+    <div class="done" id="done" hidden tabindex="-1"><h3 id="done-h">Thank you</h3><p>Your answers are with Berke. You can close this page.</p></div>
+  </section>
+</main>
+<script>
+{
+// Web3Forms access key: get one free at web3forms.com with the address the answers should go to.
+const ACCESS_KEY="80490bde-4e63-4f27-99d0-1fc71f78b59d";
+const GROUPS=[
+ ["public","General public","Just heard about AI risk; not yet convinced or active"],
+ ["ready","Ready to act","Already worried, looking for where to help"],
+ ["members","Members and organisers","Already involved: volunteers, local organisers and chapter leads"],
+ ["influence","Press, policy and experts","Journalists, policymakers, AI researchers and insiders"]];
+const CATS=[
+ ["new","New and ready to act","General public, and people ready to act",["public","ready"]],
+ ["members","Members and organisers","Members, volunteers, organisers and chapter leads",["members"]],
+ ["influence","Press, policy and experts","Journalists, policymakers, AI researchers and insiders",["influence"]]];
+const ACTIONS=[
+ ["sign","Signs the statement","new"],["join","Joins PauseAI and finds their chapter","new"],["share","Shares the site or sends it to someone","new"],
+ ["write","Writes to their representative","new"],["news","Subscribes to the newsletter","new"],
+ ["event","Comes to an event or protest","members"],["start","Starts a local group or chapter","members"],
+ ["presscontact","Sends a media enquiry","influence"],["briefing","Asks for a policy briefing","influence"],["proposal","Reads the proposal in full","influence"]];
+const AXES=[
+ ["tone","Serious","Loose","Measured, careful, grave","Relaxed, witty, casual"],
+ ["pace","Calm","Urgent","Steady, reassuring","Now or never, pressing"],
+ ["mood","Hopeful","Alarming","We can do this","This is dangerous"],
+ ["voice","Grassroots","Institutional","Handmade, raw, people-made","Polished, official, credible"],
+ ["temp","Warm and human","Cool and factual","Faces, stories, feelings","Data, evidence, sources"],
+ ["volume","Quiet","Loud","Restrained, lots of space","Big type, strong contrast, bold"],
+ ["density","Spare","Rich","Few things, very clear","Layered, lots to explore"]];
+const CBUD=11, BUDGET=11, KEY="pauseai-priorities-draft";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fresh=()=>({groups:Object.fromEntries(GROUPS.map(g=>[g[0],0])),actions:Object.fromEntries(ACTIONS.map(a=>[a[0],0])),axes:Object.fromEntries(AXES.map(a=>[a[0],5])),note:"",touched:{}});
+let S=fresh(), sending=false;
+try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d)S=clean(d,true)}catch(e){}
+
+function clean(d,keepTouched){
+  const o=fresh();if(!d||typeof d!=="object")return o;
+  for(const [k] of GROUPS){const v=Number(d.groups&&d.groups[k]);if(Number.isInteger(v)&&v>=0&&v<=BUDGET)o.groups[k]=v}
+  let sum=Object.values(o.groups).reduce((a,b)=>a+b,0);if(sum>BUDGET)o.groups=fresh().groups;
+  for(const [k] of ACTIONS){const v=Number(d.actions&&d.actions[k]);if(Number.isInteger(v)&&v>=0&&v<=CBUD)o.actions[k]=v}
+  for(const [c] of CATS){const ks=ACTIONS.filter(a=>a[2]===c).map(a=>a[0]);if(ks.reduce((t,k)=>t+o.actions[k],0)>cbud(c))for(const k of ks)o.actions[k]=0}
+  for(const [k] of AXES){const v=Number(d.axes&&d.axes[k]);if(Number.isInteger(v)&&v>=0&&v<=10)o.axes[k]=v}
+  if(typeof d.note==="string")o.note=d.note.slice(0,2000);
+  if(keepTouched){if(typeof d.name==="string")o.name=d.name.slice(0,80);o.copied=!!d.copied;o.sent=!!d.sent}
+  if(keepTouched&&d.touched&&typeof d.touched==="object")o.touched={people:!!d.touched.people,actions:!!d.touched.actions,feel:!!d.touched.feel};
+  return o;
+}
+const spent=s=>Object.values(s.groups).reduce((a,b)=>a+b,0);
+function cbud(c){return CBUD}
+function cspent(c){return ACTIONS.filter(a=>a[2]===c).reduce((t,a)=>t+(S.actions[a[0]]||0),0)}
+const remember=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const times=(n,base)=>base>0?(n/base):null;
+const fmtX=x=>x==null?"":(x>=10?Math.round(x):Math.round(x*10)/10)+"×";
+
+function renderPeople(){
+  const left=BUDGET-spent(S);
+  $("#dots").innerHTML=Array.from({length:BUDGET},(_,i)=>`<i class="${i<BUDGET-left?"on":""}"></i>`).join("");
+  $("#left").textContent=left===0?`All ${BUDGET} tokens spent`:`${left} of ${BUDGET} tokens left`;
+  const base=S.groups.public;
+  $("#groups").innerHTML=GROUPS.map(([k,name,note])=>{const v=S.groups[k];const x=k==="public"?"":(base>0?fmtX(times(v,base))+" the general public":v?"give the public a token to compare":"");
+    return `<div class="row"><div><h3 id="g-${k}">${name}</h3><div class="note">${note}</div></div>
+    <div class="ctl" role="group" aria-labelledby="g-${k}"><button type="button" data-g="${k}" data-d="-1" aria-label="One token less for ${name}" ${v?"":"disabled"}>−</button><output aria-label="Tokens for ${name}">${v}</output><button type="button" data-g="${k}" data-d="1" aria-label="One token more for ${name}" ${left?"":"disabled"}>+</button></div>
+    <div class="mult"><div class="bar"><span style="width:${v/BUDGET*100}%"></span></div><strong>${x}</strong></div></div>`}).join("");
+}
+function renderActions(){
+  $("#acts").innerHTML=CATS.map(([c,title,who])=>{const b=cbud(c),left=b-cspent(c);
+    return `<h3 class="cat">${title}</h3><p class="catwho">${who}</p><div class="cmeter" aria-live="polite"><div class="dots">${Array.from({length:b},(_,i)=>`<i class="${i<b-left?"on":""}"></i>`).join("")}</div><b>${left?`${left} of ${b} points left`:`All ${b} points spent`}</b></div>`+
+    ACTIONS.filter(a=>a[2]===c).map(([k,name])=>{const v=S.actions[k];return `<div class="row"><h3 id="a-${k}">${name}</h3>
+    <div class="ctl" role="group" aria-labelledby="a-${k}"><button type="button" data-a="${k}" data-d="-1" aria-label="One point less for ${name}" ${v?"":"disabled"}>−</button><output aria-label="Points for ${name}">${v}</output><button type="button" data-a="${k}" data-d="1" aria-label="One point more for ${name}" ${left?"":"disabled"}>+</button></div>
+    <div class="mult"><div class="bar"><span style="width:${v/b*100}%"></span></div></div></div>`}).join("")}).join("");
+}
+function renderFeel(){
+  $("#axes").innerHTML=AXES.map(([k,a,b,ha,hb])=>`<div class="axis"><div class="poles"><span>${a}</span><span>${b}</span></div>
+    <input type="range" min="0" max="10" step="1" value="${S.axes[k]}" data-x="${k}" aria-label="${a} to ${b}" aria-valuetext="${word(S.axes[k],a,b)}">
+    <div class="hint"><span>${ha}</span><span>${hb}</span></div><div class="val" id="val-${k}">${word(S.axes[k],a,b)}</div></div>`).join("");
+  $("#note").value=S.note;
+}
+function word(v,a,b){if(v===5)return"Balanced";const s=v<5?a:b,d=Math.abs(v-5);return(d>=4?"Strongly ":d>=2?"Clearly ":"Slightly ")+s.toLowerCase()}
+function unspent(){const out=[];const lp=BUDGET-spent(S);if(lp)out.push(`${lp} in People`);for(const [c,t] of CATS){const l=cbud(c)-cspent(c);if(l)out.push(`${l} in ${t}`)}return out}
+function doneP(){return spent(S)===BUDGET}
+function doneA(){return CATS.every(([c])=>cspent(c)===cbud(c))}
+function allowed(v){return v==="actions"?doneP():v==="feel"?doneP()&&doneA():true}
+function ticks(){const done={people:doneP(),actions:doneA(),feel:!!S.touched.feel};for(const k of ["people","actions","feel"])$("#t-"+k).classList.toggle("on",done[k]);
+  const lp=BUDGET-spent(S);$("#next-people").disabled=!!lp;$("#why-people").textContent=lp?`Spend ${lp} more ${lp===1?"token":"tokens"} to continue.`:"";
+  const la=CATS.map(([c,t])=>[t,cbud(c)-cspent(c)]).filter(x=>x[1]);$("#next-actions").disabled=la.length>0;
+  $("#why-actions").textContent=la.length?"Spend all points in each group to continue: "+la.map(([t,l])=>`${l} left in ${t}`).join(", ")+".":"";
+  for(const a of document.querySelectorAll(".tabs a")){const ok=allowed(a.dataset.v);a.setAttribute("aria-disabled",String(!ok));a.title=ok?"":"Finish the earlier rounds first"}}
+
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]");if(go&&!go.disabled){location.hash="#"+go.dataset.go;return}
+  const t=e.target.closest(".tabs a");if(t&&!allowed(t.dataset.v)){e.preventDefault();return}
+  const g=e.target.closest("[data-g]"),a=e.target.closest("[data-a]");
+  if(g){const k=g.dataset.g,d=+g.dataset.d;if(d>0&&spent(S)>=BUDGET)return;S.groups[k]=Math.max(0,Math.min(BUDGET,S.groups[k]+d));S.touched.people=true;remember();renderPeople();renderActions();ticks();
+    const again=document.querySelector(`[data-g="${k}"][data-d="${d}"]`);if(again&&!again.disabled)again.focus();else{const other=document.querySelector(`[data-g="${k}"][data-d="${-d}"]`);if(other)other.focus()}}
+  if(a){const k=a.dataset.a,d=+a.dataset.d,c=ACTIONS.find(x=>x[0]===k)[2];if(d>0&&cspent(c)>=cbud(c))return;S.actions[k]=Math.max(0,Math.min(cbud(c),S.actions[k]+d));S.touched.actions=true;remember();renderActions();ticks();
+    const again=document.querySelector(`[data-a="${k}"][data-d="${d}"]`);if(again&&!again.disabled)again.focus();else{const other=document.querySelector(`[data-a="${k}"][data-d="${-d}"]`);if(other)other.focus()}}
+});
+document.addEventListener("input",e=>{
+  const x=e.target.closest("[data-x]");
+  if(x){const k=x.dataset.x,ax=AXES.find(r=>r[0]===k);S.axes[k]=+x.value;S.touched.feel=true;const w=word(S.axes[k],ax[1],ax[2]);$("#val-"+k).textContent=w;x.setAttribute("aria-valuetext",w);remember();ticks()}
+  if(e.target.id==="note"){S.note=e.target.value.slice(0,2000);remember()}
+});
+
+function asText(){
+  const base=S.groups.public;
+  return ["PauseAI website priorities",S.name?"From: "+S.name:"","",`People (tokens of ${BUDGET}):`,...GROUPS.map(([k,n])=>`- ${n}: ${S.groups[k]}${k!=="public"&&base?` (${fmtX(times(S.groups[k],base))} public)`:""}`),
+   "","Actions (points from each group's budget):",...CATS.flatMap(([c,t])=>[`${t} (${cspent(c)} of ${cbud(c)} points):`,...ACTIONS.filter(a=>a[2]===c).map(([k,n])=>`- ${n}: ${S.actions[k]}`)]),
+   "","Feel (0 to 10):",...AXES.map(([k,a,b])=>`- ${a} 0 … 10 ${b}: ${S.axes[k]} (${word(S.axes[k],a,b)})`),
+   "",S.note?"Notes: "+S.note:""].join("\n");
+}
+$("#sname").value=S.name||"";
+$("#sname").addEventListener("input",e=>{S.name=e.target.value.slice(0,80);remember()});
+function showFallback(){$("#fallback").hidden=false;$("#answers").value=asText()}
+$("#copy").addEventListener("click",async()=>{const st=$("#status2");$("#answers").value=asText();
+  try{await navigator.clipboard.writeText(asText());st.textContent="Copied. Now paste it into a message to Berke."}
+  catch(e){const t=$("#answers");t.focus();t.select();st.textContent="Copying is blocked: your answers are selected below, so copy them with your keyboard."}});
+$("#send").addEventListener("click",async()=>{
+  const st=$("#status");
+  const left=unspent();if(left.length){st.textContent="Spend all your tokens first: "+left.join(", ")+" left.";return}
+  const name=(S.name||"").trim();if(!name){st.textContent="Add your name so Berke knows whose answers these are.";$("#sname").focus();return}
+  if(!ACCESS_KEY){st.textContent="This page isn't connected to email yet.";showFallback();return}
+  if(sending)return;sending=true;$("#send").disabled=true;st.textContent="Sending…";
+  const data={name,groups:S.groups,actions:S.actions,axes:S.axes,note:S.note,sent:new Date().toISOString()};
+  try{
+    const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify({access_key:ACCESS_KEY,subject:"PauseAI priorities: "+name,from_name:"PauseAI priorities",name,message:asText(),data:JSON.stringify(data)})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.success)throw new Error(j.message||("HTTP "+r.status));
+    S.sent=true;remember();st.textContent="";$("#fallback").hidden=true;$("#send").textContent="Send again";
+    $("#done-h").textContent="Thank you, "+name;$("#done").hidden=false;$("#done").focus();
+  }catch(err){st.textContent="";showFallback();$("#fallback").scrollIntoView({block:"center"})}
+  finally{sending=false;$("#send").disabled=false}
+});
+
+function route(){const v=(location.hash||"#people").slice(1);let ok=["people","actions","feel"].includes(v)?v:"people";
+  if(!allowed(ok)){ok=doneP()?"actions":"people";try{history.replaceState(null,"","#"+ok)}catch(e){}}
+  for(const s of document.querySelectorAll(".round"))s.classList.toggle("on",s.id==="v-"+ok);
+  for(const a of document.querySelectorAll(".tabs a")){if(a.dataset.v===ok)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
+  window.scrollTo(0,0)}
+window.addEventListener("hashchange",route);
+
+renderPeople();renderActions();renderFeel();ticks();route();
+}
+</script>
+</body>
+</html>
