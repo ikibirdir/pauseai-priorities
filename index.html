@@ -74,11 +74,12 @@ textarea{width:100%;min-height:110px;padding:12px 14px;border:1px solid var(--li
 <header class="top">
   <div class="wrap">
     <h1>PauseAI website priorities</h1>
-    <p>Three short rounds that decide who the new site is for, which actions count most, and how it should feel. Answer on your own; at the end your answers go straight to Berke. About ten minutes.</p>
+    <p>Four short rounds that decide who the new site is for, which actions count most, what it should show off, and how it should feel. Answer on your own; at the end your answers go straight to Berke. About ten minutes.</p>
     <nav class="tabs" aria-label="Rounds">
       <a href="#people" data-v="people"><i class="tick" id="t-people"></i>1. People</a>
       <a href="#actions" data-v="actions"><i class="tick" id="t-actions"></i>2. Actions</a>
-      <a href="#feel" data-v="feel"><i class="tick" id="t-feel"></i>3. Feel</a>
+      <a href="#spot" data-v="spot"><i class="tick" id="t-spot"></i>3. Spotlight</a>
+      <a href="#feel" data-v="feel"><i class="tick" id="t-feel"></i>4. Feel</a>
     </nav>
   </div>
 </header>
@@ -96,7 +97,15 @@ textarea{width:100%;min-height:110px;padding:12px 14px;border:1px solid var(--li
     <h2 class="lead" id="h-actions">How many points is each action worth?</h2>
     <p class="sub">Each group of people gets 11 points to spend on its actions. Spend all 11 in each group. Eleven never splits evenly, so you'll have to favour some actions over others. Give 0 to what matters least.</p>
     <div id="acts"></div>
-    <div class="actions-bar"><button class="btn" type="button" id="next-actions" data-go="feel" aria-describedby="why-actions">Next: feel</button><span class="status" id="why-actions"></span></div>
+    <div class="actions-bar"><button class="btn" type="button" id="next-actions" data-go="spot" aria-describedby="why-actions">Next: spotlight</button><span class="status" id="why-actions"></span></div>
+  </section>
+
+  <section class="round" id="v-spot" aria-labelledby="h-spot">
+    <h2 class="lead" id="h-spot">What should the site show off most?</h2>
+    <p class="sub">Spend 11 tokens on what the site should put in front of visitors. Spend all 11: what gets the most tokens leads the home page.</p>
+    <div class="meter" aria-live="polite"><div class="dots" id="sdots"></div><b id="sleft"></b></div>
+    <div id="spots"></div>
+    <div class="actions-bar"><button class="btn" type="button" id="next-spot" data-go="feel" aria-describedby="why-spot">Next: feel</button><span class="status" id="why-spot"></span></div>
   </section>
 
   <section class="round" id="v-feel" aria-labelledby="h-feel">
@@ -149,7 +158,14 @@ const AXES=[
 const CBUD=11, BUDGET=11, KEY="pauseai-priorities-draft";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fresh=()=>({groups:Object.fromEntries(GROUPS.map(g=>[g[0],0])),actions:Object.fromEntries(ACTIONS.map(a=>[a[0],0])),axes:Object.fromEntries(AXES.map(a=>[a[0],5])),note:"",touched:{}});
+const SPOT=[
+ ["problem","The problem","Why AI is dangerous and why a pause is needed"],
+ ["plan","The plan","The treaty, how it would work, why it's realistic"],
+ ["people","The people","Real faces, chapters, volunteers' stories"],
+ ["action","Public action","Protests, campaigns, events"],
+ ["progress","Progress","Wins, press coverage, signatories, numbers"]];
+const SBUD=11;
+const fresh=()=>({spot:Object.fromEntries(SPOT.map(x=>[x[0],0])),groups:Object.fromEntries(GROUPS.map(g=>[g[0],0])),actions:Object.fromEntries(ACTIONS.map(a=>[a[0],0])),axes:Object.fromEntries(AXES.map(a=>[a[0],5])),note:"",touched:{}});
 let S=fresh(), sending=false;
 try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d)S=clean(d,true)}catch(e){}
 
@@ -160,6 +176,8 @@ function clean(d,keepTouched){
   for(const [k] of ACTIONS){const v=Number(d.actions&&d.actions[k]);if(Number.isInteger(v)&&v>=0&&v<=CBUD)o.actions[k]=v}
   for(const [c] of CATS){const ks=ACTIONS.filter(a=>a[2]===c).map(a=>a[0]);if(ks.reduce((t,k)=>t+o.actions[k],0)>cbud(c))for(const k of ks)o.actions[k]=0}
   for(const [k] of AXES){const v=Number(d.axes&&d.axes[k]);if(Number.isInteger(v)&&v>=0&&v<=10)o.axes[k]=v}
+  for(const [k] of SPOT){const v=Number(d.spot&&d.spot[k]);if(Number.isInteger(v)&&v>=0&&v<=SBUD)o.spot[k]=v}
+  if(Object.values(o.spot).reduce((a,b)=>a+b,0)>SBUD)o.spot=fresh().spot;
   if(typeof d.note==="string")o.note=d.note.slice(0,2000);
   if(keepTouched){if(typeof d.name==="string")o.name=d.name.slice(0,80);o.copied=!!d.copied;o.sent=!!d.sent}
   if(keepTouched&&d.touched&&typeof d.touched==="object")o.touched={people:!!d.touched.people,actions:!!d.touched.actions,feel:!!d.touched.feel};
@@ -196,19 +214,34 @@ function renderFeel(){
   $("#note").value=S.note;
 }
 function word(v,a,b){if(v===5)return"Balanced";const s=v<5?a:b,d=Math.abs(v-5);return(d>=4?"Strongly ":d>=2?"Clearly ":"Slightly ")+s.toLowerCase()}
-function unspent(){const out=[];const lp=BUDGET-spent(S);if(lp)out.push(`${lp} in People`);for(const [c,t] of CATS){const l=cbud(c)-cspent(c);if(l)out.push(`${l} in ${t}`)}return out}
+const sspent=()=>Object.values(S.spot).reduce((a,b)=>a+b,0);
+function renderSpot(){
+  const left=SBUD-sspent();
+  $("#sdots").innerHTML=Array.from({length:SBUD},(_,i)=>`<i class="${i<SBUD-left?"on":""}"></i>`).join("");
+  $("#sleft").textContent=left===0?`All ${SBUD} tokens spent`:`${left} of ${SBUD} tokens left`;
+  $("#spots").innerHTML=SPOT.map(([k,name,note])=>{const v=S.spot[k];
+    return `<div class="row"><div><h3 id="s-${k}">${name}</h3><div class="note">${note}</div></div>
+    <div class="ctl" role="group" aria-labelledby="s-${k}"><button type="button" data-s="${k}" data-d="-1" aria-label="One token less for ${name}" ${v?"":"disabled"}>−</button><output aria-label="Tokens for ${name}">${v}</output><button type="button" data-s="${k}" data-d="1" aria-label="One token more for ${name}" ${left?"":"disabled"}>+</button></div>
+    <div class="mult"><div class="bar"><span style="width:${v/SBUD*100}%"></span></div></div></div>`}).join("");
+}
+function unspent(){const out=[];const lp=BUDGET-spent(S);if(lp)out.push(`${lp} in People`);for(const [c,t] of CATS){const l=cbud(c)-cspent(c);if(l)out.push(`${l} in ${t}`)}const ls=SBUD-sspent();if(ls)out.push(`${ls} in Spotlight`);return out}
 function doneP(){return spent(S)===BUDGET}
 function doneA(){return CATS.every(([c])=>cspent(c)===cbud(c))}
-function allowed(v){return v==="actions"?doneP():v==="feel"?doneP()&&doneA():true}
-function ticks(){const done={people:doneP(),actions:doneA(),feel:!!S.touched.feel};for(const k of ["people","actions","feel"])$("#t-"+k).classList.toggle("on",done[k]);
+function doneS(){return sspent()===SBUD}
+function allowed(v){return v==="actions"?doneP():v==="spot"?doneP()&&doneA():v==="feel"?doneP()&&doneA()&&doneS():true}
+function ticks(){const done={people:doneP(),actions:doneA(),spot:doneS(),feel:!!S.touched.feel};for(const k of ["people","actions","spot","feel"])$("#t-"+k).classList.toggle("on",done[k]);
   const lp=BUDGET-spent(S);$("#next-people").disabled=!!lp;$("#why-people").textContent=lp?`Spend ${lp} more ${lp===1?"token":"tokens"} to continue.`:"";
   const la=CATS.map(([c,t])=>[t,cbud(c)-cspent(c)]).filter(x=>x[1]);$("#next-actions").disabled=la.length>0;
   $("#why-actions").textContent=la.length?"Spend all points in each group to continue: "+la.map(([t,l])=>`${l} left in ${t}`).join(", ")+".":"";
+  const ls=SBUD-sspent();$("#next-spot").disabled=!!ls;$("#why-spot").textContent=ls?`Spend ${ls} more ${ls===1?"token":"tokens"} to continue.`:"";
   for(const a of document.querySelectorAll(".tabs a")){const ok=allowed(a.dataset.v);a.setAttribute("aria-disabled",String(!ok));a.title=ok?"":"Finish the earlier rounds first"}}
 
 document.addEventListener("click",e=>{
   const go=e.target.closest("[data-go]");if(go&&!go.disabled){location.hash="#"+go.dataset.go;return}
   const t=e.target.closest(".tabs a");if(t&&!allowed(t.dataset.v)){e.preventDefault();return}
+  const sp=e.target.closest("[data-s]");
+  if(sp){const k=sp.dataset.s,d=+sp.dataset.d;if(d>0&&sspent()>=SBUD)return;S.spot[k]=Math.max(0,Math.min(SBUD,S.spot[k]+d));S.touched.spot=true;remember();renderSpot();ticks();
+    const again=document.querySelector(`[data-s="${k}"][data-d="${d}"]`);if(again&&!again.disabled)again.focus();else{const other=document.querySelector(`[data-s="${k}"][data-d="${-d}"]`);if(other)other.focus()}return}
   const g=e.target.closest("[data-g]"),a=e.target.closest("[data-a]");
   if(g){const k=g.dataset.g,d=+g.dataset.d;if(d>0&&spent(S)>=BUDGET)return;S.groups[k]=Math.max(0,Math.min(BUDGET,S.groups[k]+d));S.touched.people=true;remember();renderPeople();renderActions();ticks();
     const again=document.querySelector(`[data-g="${k}"][data-d="${d}"]`);if(again&&!again.disabled)again.focus();else{const other=document.querySelector(`[data-g="${k}"][data-d="${-d}"]`);if(other)other.focus()}}
@@ -225,6 +258,7 @@ function asText(){
   const base=S.groups.public;
   return ["PauseAI website priorities",S.name?"From: "+S.name:"","",`People (tokens of ${BUDGET}):`,...GROUPS.map(([k,n])=>`- ${n}: ${S.groups[k]}${k!=="public"&&base?` (${fmtX(times(S.groups[k],base))} public)`:""}`),
    "","Actions (points from each group's budget):",...CATS.flatMap(([c,t])=>[`${t} (${cspent(c)} of ${cbud(c)} points):`,...ACTIONS.filter(a=>a[2]===c).map(([k,n])=>`- ${n}: ${S.actions[k]}`)]),
+   "",`Spotlight (tokens of ${SBUD}):`,...SPOT.map(([k,n])=>`- ${n}: ${S.spot[k]}`),
    "","Feel (0 to 10):",...AXES.map(([k,a,b])=>`- ${a} 0 … 10 ${b}: ${S.axes[k]} (${word(S.axes[k],a,b)})`),
    "",S.note?"Notes: "+S.note:""].join("\n");
 }
@@ -240,7 +274,7 @@ $("#send").addEventListener("click",async()=>{
   const name=(S.name||"").trim();if(!name){st.textContent="Add your name so Berke knows whose answers these are.";$("#sname").focus();return}
   if(!ACCESS_KEY){st.textContent="This page isn't connected to email yet.";showFallback();return}
   if(sending)return;sending=true;$("#send").disabled=true;st.textContent="Sending…";
-  const data={name,groups:S.groups,actions:S.actions,axes:S.axes,note:S.note,sent:new Date().toISOString()};
+  const data={name,groups:S.groups,actions:S.actions,spot:S.spot,axes:S.axes,note:S.note,sent:new Date().toISOString()};
   try{
     const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
       body:JSON.stringify({access_key:ACCESS_KEY,subject:"PauseAI priorities: "+name,from_name:"PauseAI priorities",name,message:asText(),data:JSON.stringify(data)})});
@@ -252,14 +286,14 @@ $("#send").addEventListener("click",async()=>{
   finally{sending=false;$("#send").disabled=false}
 });
 
-function route(){const v=(location.hash||"#people").slice(1);let ok=["people","actions","feel"].includes(v)?v:"people";
-  if(!allowed(ok)){ok=doneP()?"actions":"people";try{history.replaceState(null,"","#"+ok)}catch(e){}}
+function route(){const v=(location.hash||"#people").slice(1);let ok=["people","actions","spot","feel"].includes(v)?v:"people";
+  if(!allowed(ok)){ok=!doneP()?"people":!doneA()?"actions":"spot";try{history.replaceState(null,"","#"+ok)}catch(e){}}
   for(const s of document.querySelectorAll(".round"))s.classList.toggle("on",s.id==="v-"+ok);
   for(const a of document.querySelectorAll(".tabs a")){if(a.dataset.v===ok)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
   window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 
-renderPeople();renderActions();renderFeel();ticks();route();
+renderPeople();renderActions();renderSpot();renderFeel();ticks();route();
 }
 </script>
 </body>
